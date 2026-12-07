@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Gestor - Controle de Viaturas LSG GIG</title>
+  <link rel="icon" href="icone lsg.ico" type="image/x-icon" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg-body: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border-color: #e5e7eb;
+      --primary: #002b49;
+      --primary-hover: #00406c;
+      --accent: #e30613;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --table-header: #f8fafc;
+      --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+    }
+
+    [data-theme="dark"] {
+      --bg-body: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --table-header: #0f172a;
+      --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1300px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-title {
+      font-size: 0.825rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-color);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-excel { background-color: #107c41; color: white; }
+    .btn-pdf { background-color: var(--accent); color: white; }
+    .btn-reset { background-color: var(--text-muted); color: white; }
+
+    .table-container { overflow-x: auto; margin-top: 16px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.825rem;
+    }
+
+    th {
+      background-color: var(--table-header);
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-transito { background-color: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .badge-concluido { background-color: rgba(16, 185, 129, 0.15); color: var(--success); }
+
+    /* ===== Ajustes de layout: usa toda a largura da tela e evita rolagem horizontal ===== */
+    body { padding: 14px 16px; }
+    .app-container { max-width: none; gap: 16px; }
+    .card { padding: 16px 20px; }
+    table { font-size: 0.8rem; }
+    th, td { padding: 8px 10px; }
+    td { white-space: normal; }
+    td.nw { white-space: nowrap; }
+    td.txt { min-width: 110px; word-break: break-word; }
+    td.obs { min-width: 170px; max-width: 340px; word-break: break-word; }
+
+    .btn-refresh { background-color: var(--primary); color: white; }
+    #infoPeriodo { margin-top: 12px; font-size: 0.85rem; color: var(--text-muted); }
+    #loadingScreen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 1000; justify-content: center; align-items: center; color: #fff; font-weight: 700; font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+
+  <div id="loadingScreen">Carregando dados...</div>
+
+  <div class="app-container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-title">Total de Saídas</span>
+        <span class="kpi-value" id="kpiTotal">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Em Trânsito</span>
+        <span class="kpi-value" id="kpiTransito" style="color: var(--warning);">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Concluídos</span>
+        <span class="kpi-value" id="kpiConcluidos" style="color: var(--success);">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">KM Percorridos</span>
+        <span class="kpi-value" id="kpiKmTotal">0 km</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔍 Filtros e Relatórios</div>
+
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label>Data Inicial</label>
+          <input type="date" id="filterDataInicio" onchange="agendarAtualizacao(600)">
+        </div>
+
+        <div class="filter-group">
+          <label>Data Final</label>
+          <input type="date" id="filterDataFim" onchange="agendarAtualizacao(600)">
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select id="filterStatus" onchange="agendarAtualizacao(0)">
+            <option value="">Todos</option>
+            <option value="EM_TRANSITO">Em Trânsito</option>
+            <option value="CONCLUIDO">Concluído</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Veículo / Placa</label>
+          <select id="filterVeiculo" onchange="agendarAtualizacao(0)">
+            <option value="">Todos os veículos...</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Motorista</label>
+          <select id="filterMotorista" onchange="agendarAtualizacao(0)">
+            <option value="">Todos os motoristas...</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Controlador</label>
+          <select id="filterControlador" onchange="agendarAtualizacao(0)">
+            <option value="">Todos os controladores...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-excel" onclick="exportarExcel()">📊 Exportar Excel (.xlsx)</button>
+        <button class="btn btn-pdf" onclick="exportarPDF()">📄 Gerar PDF Oficial</button>
+        <button class="btn btn-refresh" onclick="atualizar(true)">🔃 Atualizar dados</button>
+        <button class="btn btn-reset" onclick="limparFiltros()">🔄 Limpar Filtros</button>
+      </div>
+      <div id="infoPeriodo"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Registros Filtrados</div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Veículo</th>
+              <th>Motorista</th>
+              <th>Saída (Data / Hora)</th>
+              <th>Retorno (Data / Hora)</th>
+              <th>Comb. Saída</th>
+              <th>Comb. Retorno</th>
+              <th>KM Saída</th>
+              <th>KM Retorno</th>
+              <th>Controladores (S / R)</th>
+              <th>Obs / Destino</th>
+            </tr>
+          </thead>
+          <tbody id="gestorTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/api/gas";
+    const DIAS_POR_FATIA = 31;          // período grande é pedido em fatias (evita timeout/tamanho na Vercel)
+    const FATIAS_EM_PARALELO = 4;       // quantas fatias são pedidas ao mesmo tempo
+    const CACHE_TTL_MS = 60 * 1000;     // fatias com menos de 1 min não são pedidas de novo
+    const DATASET_TTL_MS = 5 * 60 * 1000; // após 5 min, a próxima consulta recarrega do servidor
+
+    let todosRegistros = [];
+    let registrosFiltrados = [];
+    let infoDatas = { primeira: '', ultima: '' };
+    let modoLegado = false;             // true se o Apps Script ainda for a versão antiga (devolve tudo de uma vez)
+    let carregado = null;               // { chave, quando } do período em memória
+    let controller = null;
+    let cargaToken = 0;
+    let renderToken = 0;
+    let timerAtualizar = null;
+    const cacheFatias = new Map();
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function showLoading(show, txt) {
+      const el = document.getElementById('loadingScreen');
+      if (!el) return;
+      if (txt) el.textContent = txt;
+      el.style.display = show ? 'flex' : 'none';
+    }
+
+    // ================= DATAS =================
+    function isoParaUTC(iso) { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+    function utcParaISO(ms) { return new Date(ms).toISOString().slice(0, 10); }
+    function hojeISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    // Aceita "aaaa-mm-dd" ou "dd/mm/aaaa" e devolve "aaaa-mm-dd" (ou '' se não reconhecer)
+    function paraISO(s) {
+      s = String(s || '').trim().split(' ')[0].split('T')[0];
+      let m;
+      if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return s;
+      if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      return '';
+    }
+    function formatarDataBR(dataStr) {
+      if (!dataStr) return '-';
+      const partes = dataStr.split('-');
+      if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+      return dataStr;
+    }
+    function gerarFatias(inicio, fim) {
+      const DIA = 86400000;
+      const fatias = [];
+      let fimFatia = isoParaUTC(fim);
+      const ini = isoParaUTC(inicio);
+      while (fimFatia >= ini) {
+        const iniFatia = Math.max(ini, fimFatia - (DIAS_POR_FATIA - 1) * DIA);
+        fatias.push([utcParaISO(iniFatia), utcParaISO(fimFatia)]);
+        fimFatia = iniFatia - DIA;
+      }
+      return fatias; // da mais recente para a mais antiga
+    }
+
+    // ================= SERVIDOR =================
+    async function buscarJSON(url, signal) {
+      const res = await fetch(url, { signal });
+      const texto = await res.text();
+      let json;
+      try { json = JSON.parse(texto); }
+      catch (e) { throw new Error('O servidor demorou demais ou retornou uma resposta inválida. Tente um período menor.'); }
+      if (json && (json.error || json.status === 'error' || json.status === 'erro')) {
+        throw new Error(json.message || json.mensagem || json.error || 'Erro retornado pelo servidor.');
+      }
+      return json;
+    }
+
+    async function obterFatia(ini, fim, signal) {
+      const chave = `${ini}|${fim}`;
+      const c = cacheFatias.get(chave);
+      if (c && Date.now() - c.quando < CACHE_TTL_MS) return c.payload;
+      const payload = await buscarJSON(`${API_URL}?dataInicio=${ini}&dataFim=${fim}`, signal);
+      cacheFatias.set(chave, { payload, quando: Date.now() });
+      return payload;
+    }
+
+    async function carregarFatias(fatias, signal, onProgresso) {
+      const resultados = new Array(fatias.length);
+      let proximo = 0, concluidas = 0;
+      async function worker() {
+        while (true) {
+          const i = proximo++;
+          if (i >= fatias.length) return;
+          resultados[i] = await obterFatia(fatias[i][0], fatias[i][1], signal);
+          concluidas++;
+          onProgresso(concluidas);
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(FATIAS_EM_PARALELO, fatias.length) }, worker));
+      return resultados;
+    }
+
+    // Prepara o registro uma única vez (data em formato comparável e KM rodados)
+    function normalizar(r) {
+      const dif = parseFloat(r.kmChegada) - parseFloat(r.kmSaida);
+      return Object.assign({}, r, {
+        _iso: paraISO(r.data),
+        _km: (r.status === 'CONCLUIDO' && r.kmChegada && r.kmSaida && !isNaN(dif) && dif > 0) ? dif : 0
+      });
+    }
+
+    // ================= CARGA INICIAL (só cadastros e datas limite) =================
+    async function loadData() {
+      showLoading(true, 'Carregando cadastros...');
+      try {
+        const data = await buscarJSON(`${API_URL}?acao=opcoes`);
+        populateDropdowns(data);
+
+        if (Array.isArray(data.registros) && !('primeiraData' in data)) {
+          // Apps Script antigo: devolveu tudo de uma vez. Funciona como antes (filtra na memória).
+          modoLegado = true;
+          todosRegistros = data.registros.map(normalizar);
+          carregado = { chave: '*', quando: Date.now() };
+          document.getElementById('infoPeriodo').textContent = `${todosRegistros.length} registro(s) carregado(s). (Apps Script ainda na versão antiga: publique a nova versão para a busca ficar mais rápida.)`;
+        } else {
+          infoDatas = { primeira: data.primeiraData || '', ultima: data.ultimaData || '' };
+        }
+      } catch (error) {
+        console.error("Erro ao carregar dados da API Vercel:", error);
+        alert("Erro ao carregar dados iniciais: " + error.message);
+      } finally {
+        showLoading(false);
+      }
+      renderTable();
+      updateKPIs();
+    }
+
+    function preencherSelect(id, rotuloTodos, lista) {
+      const sel = document.getElementById(id);
+      const atual = sel.value;
+      sel.innerHTML = `<option value="">${rotuloTodos}</option>` + lista.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      sel.value = atual;
+    }
+
+    function populateDropdowns(data) {
+      if (data.veiculos) preencherSelect('filterVeiculo', 'Todos os veículos...', data.veiculos);
+      if (data.motoristas) preencherSelect('filterMotorista', 'Todos os motoristas...', data.motoristas);
+      if (data.controladores) preencherSelect('filterControlador', 'Todos os controladores...', data.controladores);
+    }
+
+    // ================= FILTROS =================
+    function temFiltroAtivo() {
+      return Boolean(
+        document.getElementById('filterDataInicio').value ||
+        document.getElementById('filterDataFim').value ||
+        document.getElementById('filterStatus').value ||
+        document.getElementById('filterVeiculo').value ||
+        document.getElementById('filterMotorista').value ||
+        document.getElementById('filterControlador').value
+      );
+    }
+
+    // Período que precisa estar carregado: datas escolhidas, ou todo o histórico se não houver datas
+    function periodoAtual() {
+      const hoje = hojeISO();
+      let ini = document.getElementById('filterDataInicio').value || infoDatas.primeira || hoje;
+      let fim = document.getElementById('filterDataFim').value || (infoDatas.ultima && infoDatas.ultima > hoje ? infoDatas.ultima : hoje);
+      return { ini, fim };
+    }
+
+    function agendarAtualizacao(ms) {
+      clearTimeout(timerAtualizar);
+      timerAtualizar = setTimeout(() => atualizar(false), ms);
+    }
+
+    async function atualizar(forcar) {
+      if (!temFiltroAtivo()) {
+        registrosFiltrados = [];
+        document.getElementById('infoPeriodo').textContent = modoLegado ? document.getElementById('infoPeriodo').textContent : '';
+        renderTable();
+        updateKPIs();
+        return;
+      }
+
+      if (!modoLegado) {
+        const { ini, fim } = periodoAtual();
+        const chave = `${ini}|${fim}`;
+        const precisa = forcar || !carregado || carregado.chave !== chave || (Date.now() - carregado.quando > DATASET_TTL_MS);
+        if (precisa) {
+          if (forcar) cacheFatias.clear();
+          const ok = await carregarPeriodo(ini, fim, chave);
+          if (!ok) return;
+        }
+      } else if (forcar) {
+        await loadData();
+      }
+      aplicarFiltros();
+    }
+
+    async function carregarPeriodo(ini, fim, chave) {
+      const token = ++cargaToken;
+      if (controller) controller.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      const t0 = performance.now();
+
+      if (ini > fim) {
+        todosRegistros = [];
+        carregado = { chave, quando: Date.now() };
+        document.getElementById('infoPeriodo').textContent = 'A Data Inicial não pode ser maior que a Data Final.';
+        return true;
+      }
+
+      const fatias = gerarFatias(ini, fim);
+      showLoading(true, 'Carregando dados...');
+      try {
+        const payloads = await carregarFatias(fatias, signal, n => {
+          if (token === cargaToken && fatias.length > 1) showLoading(true, `Carregando dados... (${n} de ${fatias.length})`);
+        });
+        if (token !== cargaToken) return false; // chegou uma consulta mais nova
+
+        // Monta em ordem cronológica: fatias mais antigas primeiro
+        const acumulado = [];
+        const vistos = new Set();
+        let limite = false;
+        for (let i = payloads.length - 1; i >= 0; i--) {
+          if (payloads[i].limiteAtingido) limite = true;
+          (payloads[i].registros || []).forEach(r => {
+            if (!vistos.has(r.id)) { vistos.add(r.id); acumulado.push(normalizar(r)); }
+          });
+        }
+        todosRegistros = acumulado;
+        carregado = { chave, quando: Date.now() };
+
+        const seg = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',');
+        let txt = `Período carregado: ${formatarDataBR(ini)} a ${formatarDataBR(fim)} — ${todosRegistros.length} registro(s) em ${seg} s.`;
+        if (limite) txt += ' ⚠️ Uma das fatias atingiu o limite de registros; reduza o período.';
+        document.getElementById('infoPeriodo').textContent = txt;
+        return true;
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error("Erro ao carregar período:", error);
+          if (token === cargaToken) alert("Erro na busca: " + error.message);
+        }
+        return false;
+      } finally {
+        if (token === cargaToken) showLoading(false);
+      }
+    }
+
+    function aplicarFiltros() {
+      if (!temFiltroAtivo()) {
+        registrosFiltrados = [];
+        renderTable();
+        updateKPIs();
+        return;
+      }
+
+      const dataInicio = document.getElementById('filterDataInicio').value;
+      const dataFim = document.getElementById('filterDataFim').value;
+      const status = document.getElementById('filterStatus').value;
+      const veiculo = document.getElementById('filterVeiculo').value;
+      const motorista = document.getElementById('filterMotorista').value;
+      const controlador = document.getElementById('filterControlador').value;
+
+      registrosFiltrados = todosRegistros.filter(item => {
+        if (dataInicio && item._iso < dataInicio) return false;
+        if (dataFim && item._iso > dataFim) return false;
+        if (status && item.status !== status) return false;
+        if (veiculo && item.veiculo !== veiculo) return false;
+        if (motorista && item.nome !== motorista) return false;
+        if (controlador && (item.controladorSaida !== controlador && item.controladorChegada !== controlador)) return false;
+        return true;
+      });
+
+      renderTable();
+      updateKPIs();
+    }
+
+    // ================= TABELA =================
+    function linhaHTML(item) {
+      const isEmTransito = item.status === 'EM_TRANSITO';
+      const dataSaidaBR = formatarDataBR(item._iso || item.data);
+      const dataChegadaBR = item.dataChegada ? formatarDataBR(paraISO(item.dataChegada) || item.dataChegada) : dataSaidaBR;
+      return `<tr>
+        <td class="nw">${isEmTransito ? '<span class="badge badge-transito">Em Trânsito</span>' : '<span class="badge badge-concluido">Concluído</span>'}</td>
+        <td class="nw"><strong>${esc(item.veiculo || '-')}</strong></td>
+        <td class="txt">${esc(item.nome || '-')}</td>
+        <td class="nw">📅 ${esc(dataSaidaBR)}<br>⏰ ${esc(item.horarioSaida || '-')}</td>
+        <td class="nw">${isEmTransito ? '<em>Em andamento</em>' : `📅 ${esc(dataChegadaBR)}<br>⏰ ${esc(item.horarioChegada || '-')}`}</td>
+        <td class="nw">⛽ ${esc(item.combustivelSaida || '-')}</td>
+        <td class="nw">⛽ ${esc(isEmTransito ? '-' : (item.combustivelChegada || '-'))}</td>
+        <td class="nw">📏 ${item.kmSaida ? esc(item.kmSaida) + ' km' : '-'}</td>
+        <td class="nw">📏 ${isEmTransito ? '-' : (item.kmChegada ? esc(item.kmChegada) + ' km' : '-')}</td>
+        <td class="txt"><small><strong>S:</strong> ${esc(item.controladorSaida || '-')}</small><br><small><strong>R:</strong> ${esc(item.controladorChegada || '-')}</small></td>
+        <td class="obs"><small><strong>Saída:</strong> ${esc(item.obsSaida || 'N/A')}</small><br><small><strong>Retorno:</strong> ${esc(item.obsChegada || 'N/A')}</small></td>
+      </tr>`;
+    }
+
+    // Desenha em blocos para a tela não travar com milhares de linhas
+    function renderTable() {
+      const tbody = document.getElementById('gestorTableBody');
+      const token = ++renderToken;
+      tbody.innerHTML = '';
+
+      if (!temFiltroAtivo()) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 20px; color: var(--text-muted);">Utilize os campos acima para realizar uma busca no histórico.</td></tr>`;
+        return;
+      }
+      if (registrosFiltrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 20px; color: var(--text-muted);">Nenhum registro encontrado com os filtros aplicados.</td></tr>`;
+        return;
+      }
+
+      // Exibição: mais recente no topo (mesma ordem de antes)
+      let i = registrosFiltrados.length - 1;
+      const TAM_BLOCO = 400;
+      function proximoBloco() {
+        if (token !== renderToken) return;
+        const limite = Math.max(0, i - TAM_BLOCO + 1);
+        let html = '';
+        for (; i >= limite; i--) html += linhaHTML(registrosFiltrados[i]);
+        tbody.insertAdjacentHTML('beforeend', html);
+        if (i >= 0) requestAnimationFrame(proximoBloco);
+      }
+      proximoBloco();
+    }
+
+    function updateKPIs() {
+      document.getElementById('kpiTotal').innerText = registrosFiltrados.length;
+      document.getElementById('kpiTransito').innerText = registrosFiltrados.filter(r => r.status === 'EM_TRANSITO').length;
+      document.getElementById('kpiConcluidos').innerText = registrosFiltrados.filter(r => r.status === 'CONCLUIDO').length;
+
+      let kmTotal = 0;
+      registrosFiltrados.forEach(r => { kmTotal += r._km || 0; });
+      document.getElementById('kpiKmTotal').innerText = `${Math.round(kmTotal * 10) / 10} km`;
+    }
+
+    function limparFiltros() {
+      clearTimeout(timerAtualizar);
+      ['filterDataInicio', 'filterDataFim', 'filterStatus', 'filterVeiculo', 'filterMotorista', 'filterControlador']
+        .forEach(id => document.getElementById(id).value = '');
+      cargaToken++;
+      if (controller) controller.abort();
+      showLoading(false);
+      registrosFiltrados = [];
+      if (!modoLegado) document.getElementById('infoPeriodo').textContent = '';
+      renderTable();
+      updateKPIs();
+    }
+
+    // ================= EXPORTAÇÃO =================
+    function exportarExcel() {
+      if (registrosFiltrados.length === 0) {
+        alert("Alique um filtro e obtenha resultados antes de exportar.");
+        return;
+      }
+
+      const dataToExport = registrosFiltrados.map(r => ({
+        "Data Saída": formatarDataBR(r._iso || r.data),
+        "Data Retorno": r.dataChegada ? formatarDataBR(paraISO(r.dataChegada) || r.dataChegada) : formatarDataBR(r._iso || r.data),
+        "Veículo": r.veiculo,
+        "Motorista": r.nome,
+        "Controlador Saída": r.controladorSaida,
+        "Hora Saída": r.horarioSaida,
+        "KM Saída": r.kmSaida,
+        "Comb. Saída": r.combustivelSaida,
+        "Obs Saída": r.obsSaida,
+        "Controlador Chegada": r.controladorChegada,
+        "Hora Chegada": r.horarioChegada,
+        "KM Chegada": r.kmChegada,
+        "Comb. Chegada": r.combustivelChegada,
+        "Obs Chegada": r.obsChegada,
+        "Status": r.status
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(dataToExport);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Registros");
+      XLSX.writeFile(wb, "Relatorio_Viaturas_LSG.xlsx");
+    }
+
+    async function exportarPDF() {
+      if (registrosFiltrados.length === 0) {
+        alert("Aplique um filtro e obtenha resultados antes de gerar o PDF.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape" });
+
+      doc.setFontSize(15);
+      doc.setFont("helvetica", "bold");
+      doc.text("Relatório de Controle de Viaturas - Base GIG", 14, 18);
+
+      const tableData = registrosFiltrados.map(r => [
+        formatarDataBR(r._iso || r.data) || '-',
+        r.status === 'CONCLUIDO' ? (formatarDataBR(paraISO(r.dataChegada) || r.dataChegada) || formatarDataBR(r._iso || r.data)) : '-',
+        r.veiculo || '-',
+        r.nome || '-',
+        r.controladorSaida || '-',
+        r.horarioSaida || '-',
+        r.kmSaida ? `${r.kmSaida} km` : '-',
+        r.combustivelSaida || '-',
+        r.controladorChegada || '-',
+        r.status === 'CONCLUIDO' ? (r.horarioChegada || '-') : '-',
+        r.status === 'CONCLUIDO' ? (r.kmChegada ? `${r.kmChegada} km` : '-') : '-',
+        r.status === 'CONCLUIDO' ? (r.combustivelChegada || '-') : '-',
+        r.status === 'EM_TRANSITO' ? 'Em Trânsito' : 'Concluído'
+      ]);
+
+      doc.autoTable({
+        head: [[
+          'Data Saída', 
+          'Data Ret.',
+          'Veículo', 
+          'Motorista', 
+          'Ctrl. Saída', 
+          'Hora Saída', 
+          'KM Saída', 
+          'Comb. Saída', 
+          'Ctrl. Retorno', 
+          'Hora Ret.', 
+          'KM Ret.', 
+          'Comb. Ret.', 
+          'Status'
+        ]],
+        body: tableData,
+        startY: 24,
+        styles: { 
+          fontSize: 7, 
+          cellPadding: 2, 
+          halign: 'center', 
+          valign: 'middle' 
+        },
+        headStyles: { 
+          fillColor: [0, 43, 73], 
+          textColor: [255, 255, 255], 
+          fontStyle: 'bold' 
+        },
+        alternateRowStyles: { 
+          fillColor: [245, 246, 249] 
+        }
+      });
+
+      doc.save("Relatorio_Viaturas_LSG.pdf");
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
