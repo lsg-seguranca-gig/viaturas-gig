@@ -29,7 +29,13 @@ export default async function handler(req, res) {
   try {
     // 1. REQUISIÇÃO GET: Busca as listas de Veículos, Motoristas e Controladores
     if (req.method === 'GET') {
-      const response = await fetch(SCRIPT_URL);
+      // Repassa os parâmetros da URL (acao, dataInicio, dataFim...) para o Apps Script
+      const queryString = new URLSearchParams(req.query || {}).toString();
+      const targetUrl = queryString
+        ? `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}${queryString}`
+        : SCRIPT_URL;
+
+      const response = await fetch(targetUrl);
       const data = await response.json();
       return res.status(200).json(data);
     }
